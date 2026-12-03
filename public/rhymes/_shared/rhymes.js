@@ -527,11 +527,46 @@
       return cols.filter(c => c.words.length > 0);
     }
 
+    // How close one category's ending sounds to another's: an edit distance over the ending consonants
+    // where dropping or adding a stop, or swapping a close pair (d/t, m/n), is half a step.
+    const ENDING_VOWEL_LETTERS = { AA: 'ah', AE: 'a', AH: 'uh', AO: 'aw', AW: 'ow', AY: 'eye', EH: 'e', ER: 'er', EY: 'ay', IH: 'i', IY: 'ee', OW: 'oh', OY: 'oy', UH: 'oo', UW: 'oo' };
+    const ENDING_DIGRAPHS = new Set(['ch', 'ng', 'sh', 'th', 'zh']);
+    const ENDING_STOPS = new Set(['b', 'd', 'g', 'k', 'p', 't']);
+    const ENDING_CLOSE = [['d', 't'], ['b', 'p'], ['g', 'k'], ['s', 'z'], ['f', 'v'], ['m', 'n'], ['n', 'ng'], ['m', 'ng'], ['ch', 'j'], ['sh', 'zh']];
+    function endingSounds(label, vowel) {
+      const v = ENDING_VOWEL_LETTERS[vowel] || '';
+      const s = label.startsWith('-' + v) ? label.slice(1 + v.length) : label.replace(/^-/, '');
+      const out = [];
+      for (let i = 0; i < s.length; ) {
+        const two = s.slice(i, i + 2);
+        if (ENDING_DIGRAPHS.has(two)) { out.push(two); i += 2; } else { out.push(s[i]); i++; }
+      }
+      return out;
+    }
+    function endingDistance(a, b) {
+      const gap = (x) => (ENDING_STOPS.has(x) ? 0.5 : 1);
+      const close = (x, y) => ENDING_CLOSE.some(([p, q]) => (x === p && y === q) || (x === q && y === p));
+      const d = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+      for (let i = 1; i <= a.length; i++) d[i][0] = d[i - 1][0] + gap(a[i - 1]);
+      for (let j = 1; j <= b.length; j++) d[0][j] = d[0][j - 1] + gap(b[j - 1]);
+      for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+        const sub = a[i - 1] === b[j - 1] ? 0 : close(a[i - 1], b[j - 1]) ? 0.5 : 1;
+        d[i][j] = Math.min(d[i - 1][j - 1] + sub, d[i - 1][j] + gap(a[i - 1]), d[i][j - 1] + gap(b[j - 1]));
+      }
+      return d[a.length][b.length];
+    }
+
     function flattenSingleAnchor(anchor, exact, fullSet) {
       if (!anchor || !anchor.byCategory) return [];
+      // After the exact category, the endings that sound closest to it (2026-12-02: "hand" should offer
+      // "man" right after the perfect rhymes, not behind -ad, -ak, -am). Same as the app's columns.ts.
+      const target = exact ? endingSounds(exact, anchor.vowel) : null;
+      const dist = {};
+      for (const c of Object.keys(anchor.byCategory)) dist[c] = target ? endingDistance(target, endingSounds(c, anchor.vowel)) : 0;
       const cats = Object.keys(anchor.byCategory).sort((x, y) => {
         if (x === exact) return -1;
         if (y === exact) return 1;
+        if (dist[x] !== dist[y]) return dist[x] - dist[y];
         if (x.length !== y.length) return x.length - y.length;
         return x.localeCompare(y);
       });

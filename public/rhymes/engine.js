@@ -735,6 +735,22 @@ function query(word, dictionary, index, options = {}) {
   result.anchorsByPronunciation = anchorsByPronunciation;
   result.syllablesByPronunciation = syllablesByPronunciation;
 
+  // Drop phrases that end in the searched word itself ("hand" → "big hand", "by hand"; "night" →
+  // "last night"): they repeat the word rather than rhyme with it (feedback, 2026-12-03). One-word
+  // compounds ("firsthand") stay, and so do phrases that end in a different word.
+  const lastWordOf = (s) => s.replace(/[‘’ʼ]/g, "'").toLowerCase().trim().split(/\s+/).pop();
+  const queryLast = lastWordOf(lookup);
+  const endsInQuery = (w) => typeof w === 'string' && w.includes(' ') && lastWordOf(w) === queryLast;
+  for (const group of [result.multiSyllable, result.multiSyllableEndings, result.fullRhyme]) {
+    for (const k of Object.keys(group)) group[k] = group[k].filter(w => !endsInQuery(w));
+  }
+  for (const anchor of [result.singleAnchorA, result.singleAnchorB]) {
+    for (const cat of Object.keys(anchor.byCategory)) {
+      anchor.byCategory[cat] = anchor.byCategory[cat].filter(w => !endsInQuery(w));
+      if (anchor.byCategory[cat].length === 0) delete anchor.byCategory[cat];
+    }
+  }
+
   // Syllable counter — used to sort each result bucket "shortest first,
   // then alphabetical". Songwriters generally want 2-syllable rhymes
   // before 6-word phrases. Looks up each word/phrase in the dictionary,

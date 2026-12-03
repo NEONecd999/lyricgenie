@@ -913,11 +913,20 @@ function computeResultsForPronunciation(phonemes, index, options, lookup, seen, 
     // (handled above by strict / loose tiers).
     if (options.slant) {
       const neighborVowels = slantVowelsFor(a.vowel).filter(v => v !== a.vowel);
+      // A stressed ending ("hand") only slants to stressed endings. Without this, fanning AE to AH
+      // matched every word ending in an unstressed schwa: "aisle" (AY1 AH0 L), "middle", "colon"
+      // (11,692 results for "hand", feedback 2026-12-03). Same rule as "never fuzz a stressed B".
+      const queryStressed = (getStress(phonemes[a.vowelPos]) || 0) > 0;
+      const endsStressed = (w) => {
+        const vs = vowelIndices(w.phonemes);
+        return (getStress(w.phonemes[vs[vs.length - 1]]) || 0) > 0;
+      };
       for (const [bucketKey, words] of index.single.entries()) {
         const [vowel] = bucketKey.split('_');
         if (!neighborVowels.includes(vowel)) continue;
         for (const w of polysyllabic(words)) {
           if (w.word === lookup) continue;
+          if (queryStressed && !endsStressed(w)) continue;
           if (seen.has(w.word)) continue;
           seen.add(w.word);
           result.multiSyllableEndings.slant.push(w.word);

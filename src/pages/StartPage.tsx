@@ -11,10 +11,10 @@ import { initMetaPixel, trackLead } from "@/lib/metaPixel";
  * /start: the landing page for the Meta ads (2026-12-17). It continues the ad: same headline, the
  * hand-cut type and marker scribbles, a loop from the ad in a phone. One action, chosen by device:
  * iPhone → App Store first, everyone else → web sign-up. No site nav, noindex.
- * ?c=memos switches to the "100 voice memos" ad's message; anything else is the "Finish the line" ad.
+ * ?c=memos / notes / app switch to the C2 "100 voice memos", C3 "Notes app" and C4 "real app" ads; anything else is C1 "Finish the line".
  */
 
-type Variant = "line" | "memos";
+type Variant = "line" | "memos" | "notes" | "app";
 
 const COPY: Record<Variant, { lead: string; punch: string; sub: string; video: string; poster: string }> = {
   line: {
@@ -30,6 +30,20 @@ const COPY: Record<Variant, { lead: string; punch: string; sub: string; video: s
     sub: "Keep your lyrics, voice memos and ideas in one place, write with your co-writers live, and get rhymes and syllable counts as you type.",
     video: "/media/start/loop-memos.mp4",
     poster: "/media/start/poster-memos.jpg",
+  },
+  notes: {
+    lead: "Still writing lyrics in your Notes app?",
+    punch: "Built for songs.",
+    sub: "Lyric Genie keeps your lyrics, rhymes and voice memos together, with a syllable count on every line and a few ideas when you're stuck. You stay the writer.",
+    video: "/media/start/loop-notes.mp4",
+    poster: "/media/start/poster-notes.jpg",
+  },
+  app: {
+    lead: "Writing lyrics?",
+    punch: "Finish it.",
+    sub: "Rhymes in one tap, a Word Map to find the right word, Genie when you're stuck, and Wish Workshop to swap a few words without losing the rhyme. You stay the writer.",
+    video: "/media/start/loop-app.mp4",
+    poster: "/media/start/poster-app.jpg",
   },
 };
 
@@ -175,7 +189,7 @@ export default function StartPage() {
   const [device, setDevice] = useState<Device>("desktop");
   useEffect(() => {
     const c = new URLSearchParams(window.location.search).get("c");
-    if (c === "memos") setVariant("memos");
+    if (c === "memos" || c === "notes" || c === "app") setVariant(c);
     setDevice(detectDevice());
     initMetaPixel();
   }, []);
@@ -216,8 +230,12 @@ export default function StartPage() {
           </div>
           <div className="relative">
             <Phone video={copy.video} poster={copy.poster} />
-            <p className="start-note absolute -left-2 top-10 hidden rotate-[-8deg] text-[26px] text-[#C48AE3] lg:block">rhymes as you type</p>
-            <Scribble kind="arrow" className="left-4 top-20 hidden h-12 w-24 lg:block" color="#C48AE3" delay={0.8} />
+            {variant !== "app" && (
+              <>
+                <p className="start-note absolute -left-2 top-10 hidden rotate-[-8deg] text-[26px] text-[#C48AE3] lg:block">rhymes as you type</p>
+                <Scribble kind="arrow" className="left-4 top-20 hidden h-12 w-24 lg:block" color="#C48AE3" delay={0.8} />
+              </>
+            )}
           </div>
         </div>
       </section>

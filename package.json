@@ -120,7 +120,8 @@
       "/co-writing-app",
       "/rhyme-app-for-songwriters",
       "/syllable-counter",
-      "/rhyme-scheme-finder"
+      "/rhyme-scheme-finder",
+      "/start"
     ],
     "crawl": false
   }

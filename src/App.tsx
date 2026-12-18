@@ -31,6 +31,7 @@ import CoWritingAppPage from "./pages/CoWritingAppPage";
 import RhymeAppPage from "./pages/RhymeAppPage";
 import SyllableCounterPage from "./pages/SyllableCounterPage";
 import RhymeSchemePage from "./pages/RhymeSchemePage";
+import StartPage from "./pages/StartPage";
 import NotFound from "./pages/NotFound";
 import ScrollToHash from "./components/ScrollToHash";
 
@@ -117,6 +118,7 @@ const App = () => {
             <Route path="/syllable-counter" element={<SyllableCounterPage />} />
             <Route path="/rhyme-scheme-finder" element={<RhymeSchemePage />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+            <Route path="/start" element={<StartPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
       </TooltipProvider>

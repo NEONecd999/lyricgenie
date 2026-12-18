@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import SEO from "@/components/SEO";
 import Wordmark from "@/components/Wordmark";
@@ -61,8 +61,36 @@ function Scribble({ kind, className = "", color = "#F6ECC9", delay = 0 }: { kind
     circle: { vb: "0 0 200 64", d: ["M 8 34 C 2 12, 40 2, 100 4 C 160 6, 196 14, 194 32 C 192 52, 140 60, 96 58 C 46 56, 4 50, 6 30 C 8 16, 30 8, 58 6"] },
     arrow: { vb: "0 0 160 100", d: ["M 6 20 C 40 70, 100 90, 148 64", "M 130 46 L 150 64 L 126 82"] },
   }[kind];
+  // A non-scaling stroke in a stretched box dashes in screen px, so pathLength={1} stopped the
+  // reveal short in Chrome (circles came out half drawn). Measure each path's on-screen length instead.
+  const ref = useRef<SVGSVGElement>(null);
+  useLayoutEffect(() => {
+    const svg = ref.current;
+    if (!svg) return;
+    const measure = () => {
+      const [, , vw, vh] = paths.vb.split(" ").map(Number);
+      const sx = svg.clientWidth / vw;
+      const sy = svg.clientHeight / vh;
+      if (!sx || !sy) return;
+      svg.querySelectorAll("path").forEach((el) => {
+        const total = el.getTotalLength();
+        let len = 0;
+        let prev = el.getPointAtLength(0);
+        for (let i = 1; i <= 120; i++) {
+          const pt = el.getPointAtLength((total * i) / 120);
+          len += Math.hypot((pt.x - prev.x) * sx, (pt.y - prev.y) * sy);
+          prev = pt;
+        }
+        el.style.setProperty("--len", `${Math.ceil(len * 1.02 + 2)}`);
+      });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(svg);
+    return () => ro.disconnect();
+  }, [paths.vb]);
   return (
-    <svg viewBox={paths.vb} preserveAspectRatio="none" aria-hidden className={`pointer-events-none absolute overflow-visible ${className}`}>
+    <svg ref={ref} viewBox={paths.vb} preserveAspectRatio="none" aria-hidden className={`pointer-events-none absolute overflow-visible ${className}`}>
       {paths.d.map((d, i) => (
         <path
           key={i}
@@ -73,7 +101,6 @@ function Scribble({ kind, className = "", color = "#F6ECC9", delay = 0 }: { kind
           strokeLinecap="round"
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
-          pathLength={1}
           className="start-draw"
           style={{ animationDelay: `${delay + i * 0.25}s` }}
         />

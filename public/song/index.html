@@ -46,8 +46,8 @@
 <body>
   <main class="card">
     <img class="logo" src="/favicon-96x96.png" alt="" onerror="this.remove()">
-    <h1>Your song is waiting</h1>
-    <p>Open it in the iPhone app or right here in your browser. It's the same account either way.</p>
+    <h1 id="title">Your song is waiting</h1>
+    <p id="lede">Open it in the iPhone app or right here in your browser. It's the same account either way.</p>
     <div id="buttons"></div>
     <p class="note" id="missing" hidden>
       Didn't open? You may not have the app yet.
@@ -59,9 +59,17 @@
   </main>
   <script>
     (function () {
-      var id = new URLSearchParams(location.search).get("id") || "";
+      var q = new URLSearchParams(location.search);
+      var id = q.get("id") || "";
+      // ?start=1: the get-started email (no song yet). The web app's /songs/new asks Genie-guided or from scratch.
+      var start = !id && q.get("start") === "1";
+      if (start) {
+        document.title = "Start your first song · Lyric Genie";
+        document.getElementById("title").textContent = "Start your first song";
+        document.getElementById("lede").textContent = "Open the iPhone app and start a new song, or start one right here in your browser. It's the same account either way.";
+      }
       var appUrl = id ? "lyricgenie://song?id=" + encodeURIComponent(id) : "lyricgenie://";
-      var webUrl = "https://app.lyricgenie.app/" + (id ? "songs/" + encodeURIComponent(id) : "");
+      var webUrl = "https://app.lyricgenie.app/" + (id ? "songs/" + encodeURIComponent(id) : start ? "songs/new" : "");
       // iPhone / iPad (iPadOS reports a Mac with touch).
       var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
       var mac = !ios && /Macintosh/.test(navigator.userAgent);

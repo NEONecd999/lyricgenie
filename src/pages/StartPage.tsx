@@ -4,7 +4,7 @@ import SEO from "@/components/SEO";
 import Wordmark from "@/components/Wordmark";
 import { NoIndex } from "@/components/studio/Article";
 import { QUOTES } from "@/components/studio/Studio";
-import { APP_STORE, WEB_SIGNIN, WEB_SIGNUP } from "@/lib/links";
+import { appStoreCampaign, WEB_SIGNIN, WEB_SIGNUP } from "@/lib/links";
 import { initMetaPixel, trackLead } from "@/lib/metaPixel";
 
 /**
@@ -137,12 +137,17 @@ function Phone({ video, poster }: { video: string; poster: string }) {
 
 function Actions({ device, variant, center = false }: { device: Device; variant: Variant; center?: boolean }) {
   const [signup, setSignup] = useState(WEB_SIGNUP);
-  useEffect(() => setSignup(withAdParams(WEB_SIGNUP)), []);
+  // App Store downloads are counted per ad in App Store Connect; "start_page" is a visit without an ad tag.
+  const [store, setStore] = useState(appStoreCampaign("start_page"));
+  useEffect(() => {
+    setSignup(withAdParams(WEB_SIGNUP));
+    setStore(appStoreCampaign(new URLSearchParams(window.location.search).get("utm_content") || "start_page"));
+  }, []);
   const primary =
     "inline-flex items-center justify-center gap-2 rounded-full bg-[#F6ECC9] px-8 py-4 text-[17px] font-semibold text-[#6F50B8] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)] transition-all hover:bg-[#FBF2D6]";
   const align = center ? "items-center" : "items-center md:items-start";
   const appStore = (label: string, cls: string) => (
-    <a href={APP_STORE} onClick={() => trackLead("app_store", variant)} className={cls}>
+    <a href={store} onClick={() => trackLead("app_store", variant)} className={cls}>
       {label}
     </a>
   );

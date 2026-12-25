@@ -48,7 +48,7 @@ const COPY: Record<Variant, { lead: string; punch: string; sub: string; video: s
     poster: "/media/start/poster-app.jpg",
   },
   mumble: {
-    lead: "You've got the melody. The words are mumbles.",
+    lead: "Mumble the melody.",
     punch: "Get real lyrics.",
     sub: "Sing nonsense into Freestyle on iPhone and tap Refine. You get lines that fit the melody you sang, and you can change any word. You stay the writer.",
     video: "/media/start/loop-mumble.mp4",
@@ -258,7 +258,7 @@ export default function StartPage() {
               const plain = v === "mumble";
               return (
                 <div key={v} data-start-for={ready ? undefined : v}>
-                  <h1 className={plain ? "text-[38px] font-bold leading-[1.08] tracking-tight text-white md:text-[60px]" : "start-hand text-[52px] uppercase leading-[0.95] text-white md:text-[78px]"}>
+                  <h1 className={plain ? "text-[35px] font-bold leading-[1.08] tracking-tight text-white md:text-[60px]" : "start-hand text-[52px] uppercase leading-[0.95] text-white md:text-[78px]"}>
                     {COPY[v].lead}
                     <span className="relative mt-2 block text-[#F6ECC9]">
                       <span className="relative inline-block">

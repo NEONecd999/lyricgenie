@@ -58,6 +58,17 @@ const COPY: Record<Variant, { lead: string; punch: string; sub: string; video: s
 
 type Device = "iphone" | "android" | "desktop";
 
+const VARIANTS = Object.keys(COPY) as Variant[];
+const DEVICES: Device[] = ["iphone", "android", "desktop"];
+const isPrerendering = typeof navigator !== "undefined" && navigator.userAgent.includes("ReactSnap");
+
+/**
+ * The page is prerendered once for every ad, so the saved HTML holds every ad's headline and every device's buttons.
+ * This runs while the HTML is parsed and marks <html>; the start-page rules in index.css show the matching ones, so
+ * nobody sees another ad's headline before the app loads. Keep its device test the same as detectDevice().
+ */
+const PICK_SCRIPT = `(function(){var h=document.documentElement,c=new URLSearchParams(location.search).get("c"),u=navigator.userAgent;h.setAttribute("data-start-c",${JSON.stringify(VARIANTS)}.indexOf(c)<0?"line":c);h.setAttribute("data-start-d",/iPhone|iPod|iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?"iphone":/Android/.test(u)?"android":"desktop")})()`;
+
 function detectDevice(): Device {
   const ua = navigator.userAgent;
   // iPadOS reports itself as a Mac; touch points tell them apart.
@@ -132,11 +143,11 @@ function Scribble({ kind, className = "", color = "#F6ECC9", delay = 0 }: { kind
   );
 }
 
-function Phone({ video, poster }: { video: string; poster: string }) {
+function Phone({ video, poster }: { video?: string; poster?: string }) {
   return (
     <div className="relative mx-auto w-[240px] rotate-[3deg] rounded-[42px] border border-white/15 bg-[#0d0a10] p-[10px] shadow-[0_40px_120px_-30px_rgba(111,80,184,0.7)] md:w-[280px]">
       <div className="overflow-hidden rounded-[32px] bg-[#19101F]">
-        <video src={video} poster={poster} autoPlay muted loop playsInline preload="metadata" className="block aspect-[9/16] w-full object-cover" />
+        <video key={video} src={video} poster={poster} autoPlay muted loop playsInline preload="metadata" className="block aspect-[9/16] w-full object-cover" />
       </div>
     </div>
   );
@@ -210,17 +221,22 @@ const MUMBLE_POINTS = [
 export default function StartPage() {
   const [variant, setVariant] = useState<Variant>("line");
   const [device, setDevice] = useState<Device>("desktop");
-  useEffect(() => {
+  // False in the saved HTML and on the first render, which must match it: every version is there and CSS picks one.
+  const [ready, setReady] = useState(false);
+  useLayoutEffect(() => {
+    if (isPrerendering) return;
     const c = new URLSearchParams(window.location.search).get("c");
     if (c === "memos" || c === "notes" || c === "app" || c === "mumble") setVariant(c);
     setDevice(detectDevice());
-    initMetaPixel();
+    setReady(true);
   }, []);
+  useEffect(() => initMetaPixel(), []);
   const copy = COPY[variant];
   const mumble = variant === "mumble";
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#1E1324] font-sans text-white antialiased">
+      <script dangerouslySetInnerHTML={{ __html: PICK_SCRIPT }} />
       <SEO title="Start writing free | Lyric Genie" description="Lyric Genie is a songwriting app with rhymes and syllable counts as you type, ideas when you're stuck and live co-writing. Free to start, on iPhone and desktop web." />
       <NoIndex />
 
@@ -238,23 +254,34 @@ export default function StartPage() {
         <div className="pointer-events-none absolute left-1/2 top-[-200px] h-[620px] w-[900px] -translate-x-1/2 rounded-full bg-[#6F50B8]/30 blur-3xl" />
         <div className="container relative z-10 mx-auto grid max-w-6xl items-center gap-12 px-6 pb-16 pt-6 md:grid-cols-[1.15fr_1fr] md:pb-24 md:pt-12">
           <div className="text-center md:text-left">
-            <h1 className={mumble ? "text-[38px] font-bold leading-[1.08] tracking-tight text-white md:text-[60px]" : "start-hand text-[52px] uppercase leading-[0.95] text-white md:text-[78px]"}>
-              {copy.lead}
-              <span className="relative mt-2 block text-[#F6ECC9]">
-                <span className="relative inline-block">
-                  {copy.punch}
-                  {!mumble && <Scribble kind="underline" className="-bottom-3 left-0 h-6 w-full" delay={0.4} />}
-                </span>
-              </span>
-            </h1>
-            <p className="mx-auto mt-8 max-w-xl text-[17px] leading-relaxed text-white/75 md:mx-0">{copy.sub}</p>
-            <div className="mt-9">
-              <Actions device={device} variant={variant} />
-            </div>
+            {(ready ? [variant] : VARIANTS).map((v) => {
+              const plain = v === "mumble";
+              return (
+                <div key={v} data-start-for={ready ? undefined : v}>
+                  <h1 className={plain ? "text-[38px] font-bold leading-[1.08] tracking-tight text-white md:text-[60px]" : "start-hand text-[52px] uppercase leading-[0.95] text-white md:text-[78px]"}>
+                    {COPY[v].lead}
+                    <span className="relative mt-2 block text-[#F6ECC9]">
+                      <span className="relative inline-block">
+                        {COPY[v].punch}
+                        {!plain && <Scribble kind="underline" className="-bottom-3 left-0 h-6 w-full" delay={0.4} />}
+                      </span>
+                    </span>
+                  </h1>
+                  <p className="mx-auto mt-8 max-w-xl text-[17px] leading-relaxed text-white/75 md:mx-0">{COPY[v].sub}</p>
+                  <div className="mt-9">
+                    {(ready ? [device] : DEVICES).map((d) => (
+                      <div key={d} data-start-on={ready ? undefined : d}>
+                        <Actions device={d} variant={v} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
           </div>
           <div className="relative">
-            <Phone video={copy.video} poster={copy.poster} />
-            {variant !== "app" && !mumble && (
+            <Phone video={ready ? copy.video : undefined} poster={ready ? copy.poster : undefined} />
+            {ready && variant !== "app" && !mumble && (
               <>
                 <p className="start-note absolute -left-2 top-10 hidden rotate-[-8deg] text-[26px] text-[#C48AE3] lg:block">rhymes as you type</p>
                 <Scribble kind="arrow" className="left-4 top-20 hidden h-12 w-24 lg:block" color="#C48AE3" delay={0.8} />
@@ -284,12 +311,12 @@ export default function StartPage() {
         <div className="container mx-auto grid max-w-5xl gap-6 px-6 md:grid-cols-2">
           {QUOTES.map((q) => (
             <figure key={q.name} className="rounded-[28px] bg-[#F5EFD9] p-7 text-[#1E1324]">
-              <blockquote className="text-[17px] leading-relaxed">“{q.text}”</blockquote>
+              <blockquote className="text-[17px] leading-relaxed">{`“${q.text}”`}</blockquote>
               <figcaption className="mt-5 flex items-center gap-3">
                 <img src={q.image} alt="" className="size-11 rounded-full object-cover" />
                 <span>
                   <span className="block font-semibold">{q.name}</span>
-                  <span className="block text-sm text-[#5D5065]">{q.role} · {q.credits}</span>
+                  <span className="block text-sm text-[#5D5065]">{`${q.role} · ${q.credits}`}</span>
                 </span>
               </figcaption>
             </figure>
@@ -312,7 +339,7 @@ export default function StartPage() {
 
       <footer className="border-t border-white/[0.07] py-8">
         <div className="container mx-auto flex flex-wrap items-center justify-center gap-x-6 gap-y-2 px-6 text-sm text-white/50">
-          <span>© {new Date().getFullYear()} Edan Dover Inc.</span>
+          <span>{`© ${new Date().getFullYear()} Edan Dover Inc.`}</span>
           <a href="/privacy-policy/" className="hover:text-white">Privacy</a>
           <a href="/terms/" className="hover:text-white">Terms</a>
           <a href="/support/" className="hover:text-white">Support</a>

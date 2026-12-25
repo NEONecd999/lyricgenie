@@ -283,3 +283,16 @@ All colors MUST be HSL.
 .start-draw { stroke-dasharray: calc(var(--len, 4000) * 1px) calc(var(--len, 4000) * 1px); stroke-dashoffset: calc(var(--len, 4000) * 1px); animation: start-draw 0.6s ease-out forwards; }
 @keyframes start-draw { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .start-draw { animation: none; stroke-dashoffset: 0; } }
+
+/* /start: the saved page holds every ad's headline and every device's buttons; StartPage's inline script marks <html>
+   with the right ones. Without the mark (no script): the "line" ad on desktop. */
+[data-start-for], [data-start-on] { display: none; }
+html:not([data-start-c]) [data-start-for="line"], html:not([data-start-d]) [data-start-on="desktop"] { display: block; }
+html[data-start-c="line"] [data-start-for="line"],
+html[data-start-c="memos"] [data-start-for="memos"],
+html[data-start-c="notes"] [data-start-for="notes"],
+html[data-start-c="app"] [data-start-for="app"],
+html[data-start-c="mumble"] [data-start-for="mumble"],
+html[data-start-d="iphone"] [data-start-on="iphone"],
+html[data-start-d="android"] [data-start-on="android"],
+html[data-start-d="desktop"] [data-start-on="desktop"] { display: block; }
